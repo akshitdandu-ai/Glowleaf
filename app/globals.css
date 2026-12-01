@@ -57,3 +57,7 @@ pre.summary { margin: 0; background: var(--bg); border: 1px solid var(--line); b
 .grid2 { display: grid; grid-template-columns: 1fr; gap: 18px; } @media (min-width: 900px) { .grid2 { grid-template-columns: 1fr 1fr; } }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .chip { font-size: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; color: var(--muted); }
+
+/* GlowingEdgeCard as the app's card: same radius / spacing as the old .card */
+.gec-card { --gec-radius: 14px; margin-bottom: 18px; }
+.gec-pad { padding: 18px; }

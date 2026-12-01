@@ -1,0 +1,168 @@
+/* Colored, glowing-edge card. Plain CSS port (no Tailwind). Layers, back to front:
+   root background -> .gec__edge (mesh-gradient border) -> .gec__tint (soft mesh wash) -> .gec__glow -> content */
+
+.gec {
+  --glow-sens: 30;
+  --color-sens: calc(var(--glow-sens) + 20);
+  --pointer-x: 50%;
+  --pointer-y: 50%;
+  --pointer-deg: 45deg;
+  --pointer-d: 0;
+
+  position: relative;
+  isolation: isolate; /* keeps the layers' z-index inside the card */
+  border-radius: var(--gec-radius, 1.768em);
+  background: var(--gec-card-bg);
+  color: var(--gec-fg);
+}
+
+/* ---- themes ---------------------------------------------------------------------------- */
+.gec--light,
+.gec--auto {
+  --gec-card-bg: linear-gradient(8deg, color-mix(in hsl, hsl(260, 25%, 95%), #000 2.5%) 75%, hsl(260, 25%, 95%) 75.5%);
+  --gec-blend: darken;
+  --gec-glow-blend: luminosity;
+  --glow-color: 280deg 90% 95%;
+  --glow-boost: 15%;
+  --gec-fg: inherit;
+  --gec-border: rgb(0 0 0 / 0.1);
+}
+.gec--dark {
+  --gec-card-bg: linear-gradient(8deg, #1a1a1a 75%, color-mix(in hsl, #1a1a1a, white 2.5%) 75.5%);
+  --gec-blend: soft-light;
+  --gec-glow-blend: plus-lighter;
+  --glow-color: 40deg 80% 80%;
+  --glow-boost: 0%;
+  --gec-fg: inherit;
+  --gec-border: rgb(255 255 255 / 0.25);
+}
+@media (prefers-color-scheme: dark) {
+  .gec--auto {
+    --gec-card-bg: linear-gradient(8deg, #1a1a1a 75%, color-mix(in hsl, #1a1a1a, white 2.5%) 75.5%);
+    --gec-blend: soft-light;
+    --gec-glow-blend: plus-lighter;
+    --glow-color: 40deg 80% 80%;
+    --glow-boost: 0%;
+    --gec-border: rgb(255 255 255 / 0.25);
+  }
+}
+
+/* Use the host app's own surface / line colors instead of the built-in card gradient (single stop: a lone
+   color is not valid in a non-final background layer, so it is wrapped in a gradient). */
+.gec.gec--surface {
+  --gec-card-bg: linear-gradient(var(--surface) 0 100%);
+  --gec-border: var(--line);
+}
+
+/* ---- layers ---------------------------------------------------------------------------- */
+.gec__edge,
+.gec__tint,
+.gec__glow {
+  position: absolute;
+  border-radius: inherit;
+  pointer-events: none;
+  transition: opacity 0.25s ease-out;
+}
+
+/* 1. colored border: the card background sits on the padding box, so only the 1px ring shows the mesh */
+.gec__edge {
+  inset: 0;
+  z-index: 0;
+  border: 1px solid transparent;
+  background:
+    var(--gec-card-bg) padding-box,
+    linear-gradient(rgb(255 255 255 / 0%) 0% 100%) border-box,
+    radial-gradient(at 80% 55%, hsla(268, 100%, 76%, 1) 0px, transparent 50%) border-box,
+    radial-gradient(at 69% 34%, hsla(349, 100%, 74%, 1) 0px, transparent 50%) border-box,
+    radial-gradient(at 8% 6%, hsla(136, 100%, 78%, 1) 0px, transparent 50%) border-box,
+    radial-gradient(at 41% 38%, hsla(192, 100%, 64%, 1) 0px, transparent 50%) border-box,
+    radial-gradient(at 86% 85%, hsla(186, 100%, 74%, 1) 0px, transparent 50%) border-box,
+    radial-gradient(at 82% 18%, hsla(52, 100%, 65%, 1) 0px, transparent 50%) border-box,
+    radial-gradient(at 51% 4%, hsla(12, 100%, 72%, 1) 0px, transparent 50%) border-box,
+    linear-gradient(#c299ff 0 100%) border-box;
+  opacity: calc((var(--pointer-d) - var(--color-sens)) / (100 - var(--color-sens)));
+  mask-image: conic-gradient(from var(--pointer-deg) at center, black 25%, transparent 40%, transparent 60%, black 75%);
+}
+
+/* 2. soft colored wash toward the pointer, kept away from the middle of the card */
+.gec__tint {
+  inset: 0;
+  z-index: 0;
+  border: 1px solid transparent;
+  background:
+    radial-gradient(at 80% 55%, hsla(268, 100%, 76%, 1) 0px, transparent 50%) padding-box,
+    radial-gradient(at 69% 34%, hsla(349, 100%, 74%, 1) 0px, transparent 50%) padding-box,
+    radial-gradient(at 8% 6%, hsla(136, 100%, 78%, 1) 0px, transparent 50%) padding-box,
+    radial-gradient(at 41% 38%, hsla(192, 100%, 64%, 1) 0px, transparent 50%) padding-box,
+    radial-gradient(at 86% 85%, hsla(186, 100%, 74%, 1) 0px, transparent 50%) padding-box,
+    radial-gradient(at 82% 18%, hsla(52, 100%, 65%, 1) 0px, transparent 50%) padding-box,
+    radial-gradient(at 51% 4%, hsla(12, 100%, 72%, 1) 0px, transparent 50%) padding-box,
+    linear-gradient(#c299ff 0 100%) padding-box;
+  mask-image:
+    linear-gradient(to bottom, black, black),
+    radial-gradient(ellipse at 50% 50%, black 40%, transparent 65%),
+    radial-gradient(ellipse at 66% 66%, black 5%, transparent 40%),
+    radial-gradient(ellipse at 33% 33%, black 5%, transparent 40%),
+    radial-gradient(ellipse at 66% 33%, black 5%, transparent 40%),
+    radial-gradient(ellipse at 33% 66%, black 5%, transparent 40%),
+    conic-gradient(from var(--pointer-deg) at center, transparent 5%, black 15%, black 85%, transparent 95%);
+  mask-composite: subtract, add, add, add, add, add, add;
+  opacity: calc((var(--pointer-d) - var(--color-sens)) / (100 - var(--color-sens)));
+  mix-blend-mode: var(--gec-blend);
+}
+
+/* 3. the glow: an inset/outset box-shadow ring that bleeds past the card, masked to the pointer's side */
+.gec__glow {
+  --pads: 40px;
+  inset: calc(var(--pads) * -1);
+  z-index: 1;
+  mask-image: conic-gradient(from var(--pointer-deg) at center, black 2.5%, transparent 10%, transparent 90%, black 97.5%);
+  opacity: calc((var(--pointer-d) - var(--glow-sens)) / (100 - var(--glow-sens)));
+  mix-blend-mode: var(--gec-glow-blend);
+}
+.gec__glow::before {
+  content: "";
+  position: absolute;
+  inset: var(--pads);
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px hsl(var(--glow-color) / 100%),
+    inset 0 0 1px 0 hsl(var(--glow-color) / calc(var(--glow-boost) + 60%)),
+    inset 0 0 3px 0 hsl(var(--glow-color) / calc(var(--glow-boost) + 50%)),
+    inset 0 0 6px 0 hsl(var(--glow-color) / calc(var(--glow-boost) + 40%)),
+    inset 0 0 15px 0 hsl(var(--glow-color) / calc(var(--glow-boost) + 30%)),
+    inset 0 0 25px 2px hsl(var(--glow-color) / calc(var(--glow-boost) + 20%)),
+    inset 0 0 50px 2px hsl(var(--glow-color) / calc(var(--glow-boost) + 10%)),
+    0 0 1px 0 hsl(var(--glow-color) / calc(var(--glow-boost) + 60%)),
+    0 0 3px 0 hsl(var(--glow-color) / calc(var(--glow-boost) + 50%)),
+    0 0 6px 0 hsl(var(--glow-color) / calc(var(--glow-boost) + 40%)),
+    0 0 15px 0 hsl(var(--glow-color) / calc(var(--glow-boost) + 30%)),
+    0 0 25px 2px hsl(var(--glow-color) / calc(var(--glow-boost) + 20%)),
+    0 0 50px 2px hsl(var(--glow-color) / calc(var(--glow-boost) + 10%));
+}
+
+/* effect is only visible while hovered (or during the intro sweep) */
+.gec:not(:hover):not(.gec--animating) > .gec__edge,
+.gec:not(:hover):not(.gec--animating) > .gec__tint,
+.gec:not(:hover):not(.gec--animating) > .gec__glow {
+  opacity: 0 !important;
+  transition: opacity 0.75s ease-in-out;
+}
+
+/* content sits above every layer and has a transparent background so the layers show through */
+.gec__content {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  border-radius: inherit;
+  border: 1px solid var(--gec-border);
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gec__edge,
+  .gec__tint,
+  .gec__glow {
+    transition: none;
+  }
+}

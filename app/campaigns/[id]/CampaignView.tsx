@@ -1,5 +1,6 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import GlowingEdgeCard from "@/components/GlowingEdgeCard";
 
 interface HistoryEntry { at: string; type: string; [k: string]: unknown }
 interface Invite {
@@ -12,6 +13,15 @@ interface View {
 }
 interface Mail { id: number; invite_id: string | null; type: string; to: string; subject: string; body: string; sent_at: string }
 interface Summary { complete: boolean; lines: string[]; text: string; sent: boolean }
+
+/** App card: glowing-edge card painted with the app theme. Only the first panel plays the intro sweep. */
+function Panel({ children, intro = false }: { children: ReactNode; intro?: boolean }) {
+  return (
+    <GlowingEdgeCard surface intro={intro} className="gec-card">
+      <div className="gec-pad">{children}</div>
+    </GlowingEdgeCard>
+  );
+}
 
 const fmt = (iso: string) => new Date(iso).toLocaleString();
 const inr = (n: number | null) => (n === null ? "-" : `INR ${n}`);
@@ -109,7 +119,7 @@ export default function CampaignView({ id }: { id: string }) {
       </p>
       {error && <div className="alert warn">{error}</div>}
 
-      <div className="card">
+      <Panel intro>
         <h2>Invitations</h2>
         <div className="tablewrap">
           <table>
@@ -133,10 +143,10 @@ export default function CampaignView({ id }: { id: string }) {
             </tbody>
           </table>
         </div>
-      </div>
+      </Panel>
 
       <div className="grid2">
-        <div className="card">
+        <Panel intro={false}>
           <h2>Email thread {sel ? `· ${sel.invite_id}` : ""}</h2>
           {sel && <p className="small muted">{sel.campaign} · {sel.deliverables} · post by {sel.post_deadline || "n/a"}</p>}
           <div className="stack" aria-live="polite">
@@ -149,10 +159,10 @@ export default function CampaignView({ id }: { id: string }) {
               </div>
             ))}
           </div>
-        </div>
+        </Panel>
 
         <div className="stack">
-          <div className="card">
+          <Panel intro={false}>
             <h2>Simulate creator reply</h2>
             <div className="stack">
               <div className="row">
@@ -172,10 +182,10 @@ export default function CampaignView({ id }: { id: string }) {
               </div>
               {notice && <div className="alert ok" role="status">{notice}</div>}
             </div>
-          </div>
+          </Panel>
 
           {view.test_mode && (
-            <div className="card">
+            <Panel intro={false}>
               <h2>Advance time <span className="chip">TEST_MODE</span></h2>
               <div className="row">
                 <input aria-label="Minutes" type="number" min={1} value={minutes} onChange={(e) => setMinutes(e.target.value)} style={{ width: 90 }} />
@@ -183,10 +193,10 @@ export default function CampaignView({ id }: { id: string }) {
                 <button onClick={advance} disabled={busy || !(Number(minutes) > 0)}>Advance time</button>
               </div>
               <p className="small muted" style={{ marginBottom: 0 }}>Reminder after 30 min, NO_RESPONSE 30 min later, everything forced final at 120 min.</p>
-            </div>
+            </Panel>
           )}
 
-          <div className="card">
+          <Panel intro={false}>
             <h2>Summary</h2>
             {summary?.complete ? (
               <>
@@ -196,7 +206,7 @@ export default function CampaignView({ id }: { id: string }) {
             ) : (
               <p className="muted" style={{ margin: 0 }}>The summary is sent automatically, once, when every invitation has a final outcome.</p>
             )}
-          </div>
+          </Panel>
         </div>
       </div>
     </>
