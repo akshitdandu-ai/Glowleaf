@@ -307,3 +307,35 @@ describe("database url sanitising", () => {
     expect(sanitizeDatabaseUrl("not a url")).toBe("not a url");
   });
 });
+
+describe("Anthropic request shape", () => {
+  it("never sends sampling params (400 on current models) and leaves room for thinking", async () => {
+    const { buildRequestBody } = await import("@/lib/classifier/llm");
+    const body = buildRequestBody("claude-sonnet-5-5", { ...base, body: "yes" }) as Record<string, any>;
+    expect(body).not.toHaveProperty("temperature");
+    expect(body).not.toHaveProperty("top_p");
+    expect(body).not.toHaveProperty("top_k");
+    expect(body.max_tokens).toBeGreaterThanOrEqual(1024);
+    expect(body.output_config).toEqual({ effort: "low" });
+    expect(body.model).toBe("claude-sonnet-5-5");
+    expect(body.messages[0].content).toContain("<reply>");
+    expect(buildRequestBody("claude-3-5-sonnet-latest", { ...base, body: "yes" })).not.toHaveProperty("output_config");
+  });
+
+  it("reports Anthropic's error message and parses a good response", async () => {
+    const { callAnthropic } = await import("@/lib/classifier/llm");
+    process.env.ANTHROPIC_API_KEY = "sk-ant-test";
+    const real = globalThis.fetch;
+    try {
+      globalThis.fetch = (async () => new Response(JSON.stringify({ error: { message: "temperature is not supported" } }), { status: 400 })) as typeof fetch;
+      await expect(callAnthropic({ ...base, body: "yes" })).rejects.toThrow(/400.*temperature is not supported/);
+      globalThis.fetch = (async () => new Response(JSON.stringify({ stop_reason: "end_turn", content: [{ type: "thinking", thinking: "" }, { type: "text", text: '{"intent":"accept"}' }] }), { status: 200 })) as typeof fetch;
+      await expect(callAnthropic({ ...base, body: "yes" })).resolves.toBe('{"intent":"accept"}');
+      globalThis.fetch = (async () => new Response(JSON.stringify({ stop_reason: "max_tokens", content: [] }), { status: 200 })) as typeof fetch;
+      await expect(callAnthropic({ ...base, body: "yes" })).rejects.toThrow(/empty LLM response/);
+    } finally {
+      globalThis.fetch = real;
+      process.env.ANTHROPIC_API_KEY = "";
+    }
+  });
+});
