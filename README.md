@@ -126,7 +126,7 @@ INV-004 | ESCALATED | -
 
 ## Tests
 
-`npm test` runs 100 tests: parser and validator, the money / fee parser, classifier (fallback, mocked LLM, timeouts, invalid JSON, overrides), guardrail,
+`npm test` runs the full suite (100+ tests): parser and validator, the money / fee parser, classifier (fallback, mocked LLM, timeouts, invalid JSON, overrides), guardrail,
 timers, and the 17 scenarios from the spec end to end through the real route handlers (embedded Postgres). To run the suite against a real Postgres server instead, set `TEST_DATABASE_URL`.
 
 ## Assumptions
