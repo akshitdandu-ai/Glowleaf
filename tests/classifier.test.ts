@@ -293,3 +293,17 @@ describe("database url discovery", () => {
     expect(config.databaseUrl()).toBe("postgres://explicit:6543/x");
   });
 });
+
+describe("database url sanitising", () => {
+  it("drops pooler-only query params but keeps host, credentials, port and database", async () => {
+    const { sanitizeDatabaseUrl } = await import("@/lib/db/url");
+    const out = sanitizeDatabaseUrl("postgres://postgres.abc:p%40ss@aws-0-us-east-1.pooler.supabase.com:6543/postgres?sslmode=require&supa=base-pooler.x&pgbouncer=true");
+    const u = new URL(out);
+    expect(u.host).toBe("aws-0-us-east-1.pooler.supabase.com:6543");
+    expect(u.username).toBe("postgres.abc");
+    expect(decodeURIComponent(u.password)).toBe("p@ss");
+    expect(u.pathname).toBe("/postgres");
+    expect(u.search).toBe("");
+    expect(sanitizeDatabaseUrl("not a url")).toBe("not a url");
+  });
+});

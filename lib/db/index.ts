@@ -3,6 +3,7 @@ import type { PgDatabase } from "drizzle-orm/pg-core";
 import postgres from "postgres";
 import { config } from "../config";
 import { runMigrations } from "./migrate";
+import { sanitizeDatabaseUrl } from "./url";
 import * as schema from "./schema";
 
 export type Db = PgDatabase<any, typeof schema>;
@@ -28,7 +29,7 @@ async function open(): Promise<Db> {
     }
     // Supabase Transaction pooler (Supavisor, port 6543): no session state and no prepared statements.
     // Everything this app needs (row locks, advisory xact locks) lives inside a single transaction, which is safe here.
-    const client = postgres(url, {
+    const client = postgres(sanitizeDatabaseUrl(url), {
       ssl: local ? false : "require",
       prepare: false,
       max: 3, // small per-instance pool: each serverless instance handles few concurrent requests
