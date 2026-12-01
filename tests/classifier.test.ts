@@ -273,3 +273,23 @@ describe("timers (pure)", () => {
     expect((await view(id)).body.invitations[0].status).toBe("NO_RESPONSE");
   });
 });
+
+describe("database url discovery", () => {
+  const keys = ["DATABASE_URL", "POSTGRES_URL", "STORAGE_POSTGRES_URL", "POSTGRES_URL_NON_POOLING", "STORAGE_POSTGRES_URL_NON_POOLING"];
+  const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+  afterEach(() => { for (const k of keys) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; } });
+
+  it("prefers DATABASE_URL, then POSTGRES_URL, then a prefixed *_POSTGRES_URL; ignores NON_POOLING", async () => {
+    const { config } = await import("@/lib/config");
+    for (const k of keys) delete process.env[k];
+    expect(config.databaseUrl()).toBe("");
+    process.env.STORAGE_POSTGRES_URL_NON_POOLING = "postgres://direct:5432/x";
+    expect(config.databaseUrl()).toBe("");
+    process.env.STORAGE_POSTGRES_URL = "postgres://pooled:6543/x";
+    expect(config.databaseUrl()).toBe("postgres://pooled:6543/x");
+    process.env.POSTGRES_URL = "postgres://plain:6543/x";
+    expect(config.databaseUrl()).toBe("postgres://plain:6543/x");
+    process.env.DATABASE_URL = "postgres://explicit:6543/x";
+    expect(config.databaseUrl()).toBe("postgres://explicit:6543/x");
+  });
+});
